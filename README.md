@@ -2,9 +2,11 @@
 
 Temporarily pause Wi-Fi roaming scans during XStreaming sessions on Linux handhelds. The plugin works independently of XStreamingDesktop and its Flatpak. No custom client, API key, access-point lock or reconnection is required.
 
+**[Download v0.1.0 preview · 下载预览版 ZIP](https://github.com/AreChen/decky-wifi-guard/releases/download/v0.1.0/decky-wifi-guard.zip)** · [Release notes and SHA-256 · 更新说明与校验值](https://github.com/AreChen/decky-wifi-guard/releases/tag/v0.1.0)
+
 ## 使用
 
-1. 用 Decky 的「从 ZIP 安装插件」选择 `decky-wifi-guard.zip`。GitHub 的源码压缩包需要先构建。
+1. 下载上方 ZIP。插件需要 root 权限，请先审阅源码和适用条件。在 Decky 开发者选项中用「从 ZIP 安装插件」选择 `decky-wifi-guard.zip`。
 2. 在快捷菜单打开 **Decky → WiFi Guard**，开启 **串流时暂停 Wi-Fi 扫描**。默认关闭。
 3. 连接 Xbox，状态变为「串流中 · 已暂停后台扫描」。断开串流后会恢复原值，回到「等待 Xbox 串流」。关闭插件开关也可恢复。
 
