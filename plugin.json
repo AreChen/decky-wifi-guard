@@ -1,0 +1,16 @@
+{
+  "name": "WiFi Guard",
+  "author": "AreChen",
+  "flags": [
+    "root"
+  ],
+  "api_version": 1,
+  "publish": {
+    "tags": [
+      "wifi",
+      "streaming",
+      "xbox"
+    ],
+    "description": "Pause Wi-Fi background scans during XStreaming sessions and restore them on disconnect."
+  }
+}
