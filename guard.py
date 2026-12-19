@@ -1,4 +1,5 @@
 """Host-side lease for the current NetworkManager Wi-Fi connection only."""
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,7 @@ NM = "org.freedesktop.NetworkManager"
 WPA = "fi.w1.wpa_supplicant1"
 STATE = Path("/run/decky-wifi-guard/previous.json")
 STATUS = STATE.with_name("status")
+TARGETS = STATE.with_name("apps.json")
 
 
 def get(bus, owner, path, interface, prop):
@@ -74,9 +76,17 @@ def restore(link):
     STATE.unlink()
 
 
+def address_of(raw):
+    # /proc/net/udp6 stores four native-endian 32-bit words.
+    packed = b"".join(int(raw[i:i+8], 16).to_bytes(4, sys.byteorder)
+                      for i in range(0, len(raw), 8))
+    address = ipaddress.ip_address(packed)
+    return getattr(address, "ipv4_mapped", None) or address
+
+
 def stream_sockets(uid, proc):
-    """Only WebRTC-like UDP binds. Ignore mDNS, wildcard listeners and QUIC."""
-    sockets = set()
+    """Return candidate socket inodes for WebRTC and Moonlight respectively."""
+    webrtc, moonlight = set(), set()
     for table in ("udp", "udp6"):
         try:
             rows = (proc / "net" / table).read_text().splitlines()[1:]
@@ -84,38 +94,68 @@ def stream_sockets(uid, proc):
             continue
         for row in rows:
             fields = row.split()
-            if len(fields) < 10 or fields[7] != str(uid) or fields[3] != "07":
+            if len(fields) < 10 or fields[7] != str(uid) or fields[3] not in ("01", "07"):
                 continue
-            address, port = fields[1].split(":")
-            if int(port, 16) < 1024 or int(port, 16) == 5353 or not int(address, 16):
+            local, port = fields[1].split(":")
+            remote, peer = fields[2].split(":")
+            if int(port, 16) < 1024 or int(port, 16) in (1900, 5353) or int(peer, 16) in (53, 1900, 5353):
                 continue
-            if address.endswith("00007F") or address == "00000000000000000000000001000000":
+            addr, dest = address_of(local), address_of(remote)
+            if any(a.is_loopback or a.is_multicast for a in (addr, dest)):
                 continue
-            sockets.add("socket:[" + fields[9] + "]")
-    return sockets
+            inode = "socket:[" + fields[9] + "]"
+            moonlight.add(inode)
+            if fields[3] == "07" and not addr.is_unspecified:
+                webrtc.add(inode)
+    return webrtc, moonlight
 
 
-def streaming(uid, proc=Path("/proc")):
-    sockets = stream_sockets(uid, proc)
-    if not sockets:
+def socket_match(pid, candidates, minimum):
+    if len(candidates) < minimum:
         return False
+    found = set()
+    for fd in (pid / "fd").iterdir():
+        try:
+            inode = os.readlink(fd)
+        except OSError:
+            continue
+        if inode in candidates:
+            found.add(inode)
+            if len(found) >= minimum:
+                return True
+    return False
+
+
+def matching_apps(uid, targets, proc=Path("/proc")):
+    custom = set(targets["custom"])
+    if not (custom or targets["xstreaming"] or targets["moonlight"]):
+        return []
+    sockets = None
+    matches = set()
     for pid in proc.iterdir():
         if not pid.name.isdecimal():
             continue
         try:
-            if pid.stat().st_uid != uid or (pid / "comm").read_text().strip().lower() != "xstreaming":
+            if pid.stat().st_uid != uid:
                 continue
-            if Path(os.readlink(pid / "exe")).name.lower() != "xstreaming":
-                continue
-            for fd in (pid / "fd").iterdir():
-                try:
-                    if os.readlink(fd) in sockets:
-                        return True
-                except OSError:
+            exe = Path(os.readlink(pid / "exe")).name
+            if exe in custom:
+                matches.add(exe)
+            if targets["xstreaming"] and exe.lower() == "xstreaming":
+                if (pid / "comm").read_text().strip().lower() != "xstreaming":
                     continue
-        except OSError:
-            continue
-    return False
+                sockets = sockets or stream_sockets(uid, proc)
+                if socket_match(pid, sockets[0], 1):
+                    matches.add("XStreaming")
+            elif targets["moonlight"] and exe.lower() in ("moonlight", "moonlight-qt"):
+                # Moonlight binds separate audio and video sockets. A discovery
+                # listener or a single STUN probe on the host list is insufficient.
+                sockets = sockets or stream_sockets(uid, proc)
+                if socket_match(pid, sockets[1], 2):
+                    matches.add("Moonlight")
+        except (OSError, UnicodeError):
+            continue  # A process or descriptor can disappear during inspection.
+    return sorted(matches)
 
 
 def pause(link, path):
@@ -138,26 +178,32 @@ def pause(link, path):
 def watch(uid, parent):
     link = None
     active = None
-    status = None
-    hits = 0
+    status = {"state": "idle"}
+    previous = set()
     while Path("/proc", str(parent)).exists():
-        hits = min(2, hits + 1) if streaming(uid) else 0
+        targets = json.loads(TARGETS.read_text())
+        apps = matching_apps(uid, targets)
+        confirmed = bool(previous.intersection(apps))
+        previous = set(apps)
         if active:
-            if not hits or link.current() != active:
+            if not apps or link.current() != active:
                 restore(link)
                 active = None
             elif link.read(active) not in ('""', ''):
                 # Respect an external policy change for the rest of this stream.
                 restore(link)
                 active = None
-        if hits == 2 and status == "idle":
+        if confirmed and status["state"] == "idle":
             link = Connection(dbus.SystemBus())
             path = link.current()
             if path and pause(link, path):
                 active = path
-        result = "paused" if active else ("idle" if hits < 2 else "unavailable")
+        state = "paused" if active else ("unavailable" if confirmed else "idle")
+        result = {"state": state, "apps": apps if state != "idle" else []}
         if result != status:
-            STATUS.write_text(result)
+            tmp = STATUS.with_suffix(".tmp")
+            tmp.write_text(json.dumps(result))
+            tmp.replace(STATUS)
             status = result
         time.sleep(2)
 
