@@ -6,6 +6,7 @@
   ],
   "api_version": 1,
   "publish": {
+    "image": "https://opengraph.githubassets.com/1/AreChen/decky-wifi-guard",
     "tags": [
       "wifi",
       "streaming",

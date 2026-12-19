@@ -4,18 +4,35 @@
 
 Pause Wi-Fi background scans during Moonlight or XStreaming sessions, or while selected apps run. The original scan policy returns when the last matching app stops.
 
-**[下载 v0.2.0 安装包 · Download ZIP](https://github.com/AreChen/decky-wifi-guard/releases/download/v0.2.0/decky-wifi-guard.zip)** · [更新说明 / Release notes](https://github.com/AreChen/decky-wifi-guard/releases/tag/v0.2.0) · [SHA-256](https://github.com/AreChen/decky-wifi-guard/releases/download/v0.2.0/SHA256SUMS)
+**[下载最新版 · Download latest ZIP](https://github.com/AreChen/decky-wifi-guard/releases/latest/download/decky-wifi-guard.zip)** · [更新说明 / Release notes](https://github.com/AreChen/decky-wifi-guard/releases/latest) · [SHA-256](https://github.com/AreChen/decky-wifi-guard/releases/latest/download/SHA256SUMS)
+
+**Decky 安装地址 · Copy this URL into Decky**
+
+```text
+https://github.com/AreChen/decky-wifi-guard/releases/latest/download/decky-wifi-guard.zip
+```
 
 [中文](#使用) · [English](#setup) · [Build and test](#build-and-test)
 
 ## 使用
 
+### 直接从 URL 安装
+
+插件在主机上使用 root 权限。通过 URL 或 ZIP 安装属于第三方安装，请先审阅源码和 [Decky 安全说明](https://github.com/SteamDeckHomebrew/wiki/blob/main/user-guide/plugin-safety.md)。
+
+1. 打开 Decky 设置（齿轮），在 **通用** 中开启 **开发者模式**。
+2. 进入 **开发者 → 第三方插件 → 从 URL 安装插件**。将上方完整的 ZIP 地址粘贴到 **URL** 输入框，点击 **安装**。
+3. 阅读警告，核对来源并确认安装。完成后在 Decky 插件列表中打开 **WiFi Guard**。
+
+固定地址指向 GitHub 最新正式版。更新时可再次使用同一地址。若下载失败，可手动下载上方 ZIP，在同一页面选择 **从 ZIP 压缩文件安装插件 → 浏览文件**。请使用 `decky-wifi-guard.zip`，不要选择 GitHub 的 Source code 压缩包。
+
+### 选择应用
+
 **从 0.1.0 升级**：原有开关状态会保留。新版增加了 Moonlight 和自定义应用，需要手动选择。只想保护 Moonlight 时，取消勾选 XStreaming 即可。
 
-1. 下载上方的 `decky-wifi-guard.zip`，在 Decky 开发者选项中选择从 ZIP 安装插件。GitHub 的 Source code 压缩包不能直接安装。插件需要 root 权限，安装前请审阅源码和下方系统要求。
-2. 打开 **Decky → WiFi Guard**，按需勾选 XStreaming 和 Moonlight。开启「自动暂停 Wi-Fi 后台扫描」。首次安装默认关闭总开关，只预选 XStreaming。升级保留原开关状态。
-3. 其他应用可以点「从运行中选择」，选择程序后点「添加应用」。也可以手动输入可执行文件名，区分大小写，无需路径。最多添加 32 个。不要选择一直运行的程序或多个应用共用的解释器，否则可能长时间暂停扫描。
-4. 面板显示当前触发保护的应用。最后一个匹配的应用断开、退出或被移除后，插件会恢复原扫描策略。需要立即恢复时关闭总开关。卸载前也请先关闭。
+1. 打开 **Decky → WiFi Guard**，按需勾选 XStreaming 和 Moonlight。开启「自动暂停 Wi-Fi 后台扫描」。首次安装默认关闭总开关，只预选 XStreaming。升级保留原开关状态。
+2. 其他应用可以点「从运行中选择」，选择程序后点「添加应用」。也可以手动输入可执行文件名，区分大小写，无需路径。最多添加 32 个。不要选择一直运行的程序或多个应用共用的解释器，否则可能长时间暂停扫描。
+3. 面板显示当前触发保护的应用。最后一个匹配的应用断开、退出或被移除后，插件会恢复原扫描策略。需要立即恢复时关闭总开关。卸载前也请先关闭。
 
 | 选择方式 | 暂停时机 | 恢复条件 |
 | --- | --- | --- |
@@ -33,7 +50,17 @@ Pause Wi-Fi background scans during Moonlight or XStreaming sessions, or while s
 
 ## Setup
 
-Download `decky-wifi-guard.zip` above and use **Install Plugin from ZIP File** in Decky's developer settings. Review the source and root permissions first. Open **Decky → WiFi Guard** and enable **Pause background Wi-Fi scans**.
+### Install from URL
+
+WiFi Guard runs as root on the host. Review the source and [Decky's safety guidance](https://github.com/SteamDeckHomebrew/wiki/blob/main/user-guide/plugin-safety.md) before installing a third-party ZIP.
+
+1. Open Decky settings (gear), then enable **General → Developer mode**.
+2. Go to **Developer → Third-Party Plugins → Install Plugin from URL**. Paste the full ZIP URL shown at the top of this page into **URL** and select **Install**.
+3. Read the warning, check the source and confirm. Open **Decky → WiFi Guard** and enable **Pause background Wi-Fi scans**.
+
+Reuse the same URL to install the latest stable release. If the download fails, download `decky-wifi-guard.zip` manually and choose **Install Plugin from ZIP File → Browse**. GitHub's source archives are not installable plugins.
+
+### Choose apps
 
 **Upgrading from 0.1.0?** Your existing switch setting is preserved. Moonlight and custom apps are opt-in. For Moonlight alone, select Moonlight and deselect XStreaming. New installs default to off with only XStreaming selected.
 
@@ -57,7 +84,13 @@ From this checkout with Node.js 22, npm and Python 3 installed, run
 npm ci --ignore-scripts --legacy-peer-deps
 npm run build
 python3 -m unittest
-python3 package_plugin.py
+python3 tools/package_plugin.py
 ```
 
-Install the generated `decky-wifi-guard.zip` rather than the GitHub source archive. The package includes only the manifest, package metadata, compiled UI and the two Python modules.
+Install the generated `decky-wifi-guard.zip`. It contains the manifest, package metadata, compiled UI, two Python modules and license notices.
+
+The Decky store builder uses `pnpm install --frozen-lockfile` and `pnpm run build`. Keep the pnpm v9 lockfile in sync with the npm lockfile when updating dependencies.
+
+## License
+
+WiFi Guard's original code is MIT licensed. See [LICENSE](LICENSE) for the terms and third-party notices.

@@ -4,6 +4,7 @@
   "type": "module",
   "private": true,
   "author": "AreChen",
+  "license": "MIT",
   "scripts": {
     "build": "rollup -c"
   },

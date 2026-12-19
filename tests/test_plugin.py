@@ -13,7 +13,7 @@ class PluginTests(unittest.IsolatedAsyncioTestCase):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        spec = spec_from_file_location("plugin_test", Path(__file__).with_name("main.py"))
+        spec = spec_from_file_location("plugin_test", Path(__file__).resolve().parents[1] / "main.py")
         self.backend = module_from_spec(spec)
         with patch.dict(sys.modules, {"decky": MagicMock(), "pwd": MagicMock()}), \
                 patch.dict(os.environ, {"DECKY_PLUGIN_SETTINGS_DIR": temp.name}):
